@@ -1,0 +1,15 @@
+[project]
+name = "gpx2rally"
+version = "0.3.0"
+description = "Transforme de vraies routes françaises en spéciales pour Assetto Corsa Rally"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.15"
+# versions livrées dans tools/python, avec lesquelles tout est testé
+dependencies = [
+    "numpy==2.5.5",
+    "scipy==1.18.1",
+    "laspy==2.7.0",
+    "lazrs==0.9.0",
+]

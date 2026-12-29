@@ -1,0 +1,4 @@
+Copie de builder/ d'ACR Map Generator (https://github.com/icq4ever/ACRMapGenerator), commit 746d11df7c036bb328152267c32812448801cd73, base sur ACR Extra Stages (https://github.com/cherrymcgerry/acr-extrastages). Licence MIT ou Apache-2.0 : voir LICENSE-MIT, LICENSE-APACHE et THIRD_PARTY_NOTICES.md.
+Modifié pour GPX2Rally : config/native-ground.toml (class_chemin).
+Retiré, car inutilisé ici : tools/dr2-extract, tools/launcher, tools/stage-validate, tools/acr-play, mods/loadproof, les prototypes, les automatisations GitHub, et les scripts, réglages et documents qui s'y rapportent. README.md a été réécrit.
+Retiré aussi : tools/ en entier (acr-ref, acr-additive, acr-mappings), non modifié ici. Les programmes de work/bin en sont compilés ; le code source est dans builder/tools du commit ci-dessus.
