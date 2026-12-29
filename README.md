@@ -63,7 +63,7 @@ BD TOPO, OpenStreetMap ─┘                 │
 ## Limites
 
 - À utiliser hors ligne seulement : pas en ligne, ni pour les classements ou la compétition.
-- France métropolitaine seulement, 60 km au plus par route.
+- France métropolitaine seulement, Corse comprise, 60 km au plus par route.
 - Le LiDAR HD ne couvre pas encore tout le pays. Ailleurs, le relief est moins fin et les arbres des bois sont placés au hasard.
 - Un arbre peut cacher un bout de glissière, et une paroi rocheuse devient un mur.
 - Une mise à jour du jeu peut casser les spéciales jusqu'à leur reconstruction, ou jusqu'à une mise à jour des outils.

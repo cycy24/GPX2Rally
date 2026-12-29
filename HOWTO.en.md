@@ -32,7 +32,7 @@ If the software and the game are on two different disks, a `GPX2Rally-work` fold
 ## Create your first road
 
 1. **Draw it.** « Dessiner » (draw): click points along the road. « Importer » (import): drop in a GPX file, recorded with your
-   phone for example. The road must be in mainland France.
+   phone for example. The road must be in mainland France or Corsica.
 2. **Set** the start (« départ ») and the finish (« arrivée »), and give it a name.
 3. **Close the game**, then click « Installer dans le jeu » (install in the game). Allow from one to about fifteen minutes depending
    on the length. The first time is the longest: the laser surveys are downloaded, then kept.

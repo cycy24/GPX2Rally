@@ -7,8 +7,8 @@
 Draw a route on a map, or drop in a GPX file: the tool rebuilds the road, its terrain and its surroundings from open data, writes
 the pace notes and installs the stage in the game.
 
-> **Before you start:** Windows only, mainland France only, and the application itself is in French. The [guide](HOWTO.en.md)
-> gives every button with its English meaning.
+> **Before you start:** Windows only, metropolitan France only (Corsica included), and the application itself is in French.
+> The [guide](HOWTO.en.md) gives every button with its English meaning.
 
 This is an amateur project, not affiliated with the publishers of the game. It contains no game files: you need to own the game.
 
@@ -68,7 +68,7 @@ IGN is the French national mapping agency. LiDAR HD is its laser survey of the c
 ## Limits
 
 - Offline use only: not online, nor for leaderboards or competition.
-- Mainland France only, 60 km at most per road.
+- Metropolitan France only (mainland and Corsica), 60 km at most per road.
 - LiDAR HD does not cover the whole country yet. Elsewhere, the terrain is less detailed and trees in woods are placed at random.
 - A tree can hide a piece of guardrail, and a rock face becomes a wall.
 - A game update can break the stages until they are rebuilt, or until the tools are updated.
