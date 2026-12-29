@@ -1,12 +1,11 @@
 # GPX2Rally
 
+**Français** | [English](README.en.md)
+
 **Transformez une vraie route de France en spéciale pour Assetto Corsa Rally.**
 
 Dessinez un trajet sur une carte, ou déposez un fichier GPX : l'outil reconstruit la route, son relief et ses abords à partir
 de données publiques, écrit les notes du copilote et installe la spéciale dans le jeu.
-
-> 🇬🇧 *Turns real French roads into Assetto Corsa Rally stages, from a GPX track or a few clicks on a map, using open LiDAR and
-> map data (IGN, OpenStreetMap). Windows only, mainland France only; the interface is in French.*
 
 Projet amateur, sans lien avec les éditeurs du jeu. Il ne contient aucun fichier du jeu : il faut le posséder.
 

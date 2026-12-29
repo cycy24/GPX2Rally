@@ -1,5 +1,7 @@
 # GPX2Rally : mode d'emploi
 
+**Français** | [English](HOWTO.en.md)
+
 De l'installation à la première spéciale. Pour la présentation du projet et la partie technique, voir [README.md](README.md).
 
 - [Installer](#installer)

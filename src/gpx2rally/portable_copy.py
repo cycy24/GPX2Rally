@@ -5,7 +5,7 @@ from pathlib import Path
 
 from gpx2rally.game import ROOT
 
-FILES = ("build.ps1", "GPX2Rally.cmd", "Uninstall-stages.cmd", "HOWTO.md", "README.md", "LICENSE")
+FILES = ("build.ps1", "GPX2Rally.cmd", "Uninstall-stages.cmd", "HOWTO.md", "HOWTO.en.md", "README.md", "README.en.md", "LICENSE")
 FOLDERS = (
     "src",
     "export",
