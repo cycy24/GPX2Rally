@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>GPX2Rally</title><link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width"><link rel="stylesheet" href="leaflet.css">
+<style>
+:root{--fond:#16191d;--bloc:#20252b;--trait:#39414b;--texte:#eef1f4;--doux:#a5afba;--vif:#ffb224;--sel:#2c333b}
+*{box-sizing:border-box}body{margin:0;height:100vh;display:flex;font:15px/1.45 "Segoe UI",system-ui,sans-serif;background:var(--fond);color:var(--texte)}
+aside{width:350px;flex:none;padding:20px;overflow-y:auto;display:flex;flex-direction:column;gap:18px}
+h1{font-size:21px;margin:0}#carte{flex:1;background:#ddd}
+.modes{display:grid;grid-template-columns:repeat(2,1fr);gap:4px;background:var(--bloc);padding:4px;border-radius:8px}
+button{font:inherit;color:inherit;background:var(--sel);border:1px solid var(--trait);border-radius:6px;padding:8px 12px;cursor:pointer}
+button:hover:enabled{border-color:var(--doux)}button:disabled{opacity:.45;cursor:default}
+.modes button{background:none;border-color:transparent;padding:8px 4px;font-size:14px}.modes [aria-pressed=true]{background:var(--sel);border-color:var(--trait)}
+.vif{background:var(--vif);border-color:var(--vif);color:#1c1300;font-weight:600;padding:11px}
+:focus-visible{outline:2px solid var(--vif);outline-offset:2px}
+p{margin:0;color:var(--doux)}.ligne{display:flex;gap:8px}.ligne>*{flex:1}
+#depot{border:1.5px dashed var(--trait);border-radius:8px;padding:22px;text-align:center}#depot.survol{border-color:var(--vif);background:var(--bloc)}
+aside label{display:block;color:var(--doux);font-size:13px}aside label b{float:right;color:var(--texte);font-variant-numeric:tabular-nums}
+aside input,aside select{font:inherit;width:100%;margin-top:4px;padding:8px;color:var(--texte);background:var(--bloc);border:1px solid var(--trait);border-radius:6px}
+aside input[type=range]{padding:0;accent-color:var(--vif)}section{display:flex;flex-direction:column;gap:12px}[hidden]{display:none!important}
+#etat{min-height:22px;color:var(--texte)}#etat.erreur{color:#ff9d92}.alerte{color:#ffd58a;font-size:14px}
+#longueur{font-size:28px;font-weight:600;color:var(--texte)}
+.repere{border-radius:50%;border:3px solid #fff;box-shadow:0 1px 5px #0009}
+.liste{display:flex;flex-direction:column;gap:4px}.liste button{text-align:left;display:flex;gap:10px;background:var(--bloc);padding:7px 10px}
+.liste small{color:var(--doux);font-size:13px;font-variant-numeric:tabular-nums}.liste button>small:first-child{flex:none;width:54px;text-align:right}
+.liste [aria-current=true]{border-color:var(--vif)}.liste .main span{color:var(--vif)}.liste .suppr span{text-decoration:line-through;color:var(--doux)}
+.notes{max-height:300px;overflow-y:auto}h2{font-size:16px;margin:0}
+.puce{width:auto!important;height:auto!important;transform-origin:0 0}.puce b{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;background:#16191d;color:#fff;border:1.5px solid #fff;border-radius:12px;padding:1px 8px;font:600 13px "Segoe UI",sans-serif;cursor:pointer}
+.puce.main b{background:var(--vif);color:#1c1300}.puce.suppr b{background:#6b7480;text-decoration:line-through}.puce.choisi b{outline:3px solid #7c3aed}
+#edition{background:var(--bloc);border:1px solid var(--trait);border-radius:8px;padding:12px}.cases{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px}
+aside .cases label{display:flex;gap:7px;align-items:center;color:var(--texte);font-size:14px}aside .cases input{width:auto;margin:0;accent-color:var(--vif)}
+summary{cursor:pointer;color:var(--doux);font-size:14px}pre{white-space:pre-wrap;word-break:break-word;font:12px/1.4 Consolas,monospace;max-height:220px;overflow:auto;color:var(--doux);margin:8px 0 0}
+ol{margin:0;padding-left:24px;display:flex;flex-direction:column;gap:3px}ol li{color:var(--doux)}ol .faite{color:#7ddb97}ol .cours{color:var(--texte);font-weight:600}
+.points{list-style:none;margin:0;padding:0;font-size:14px;overflow-wrap:anywhere}.points .bon b{color:#7ddb97}.points .mal b{color:#ff9d92}
+#chantier{border-top:1px solid var(--trait);padding-top:16px}#fin.bon{color:#7ddb97}#fin.mal{color:#ff9d92}
+#don{margin-top:auto;border-top:1px solid var(--trait);padding-top:14px}#don a{display:block;text-align:center;text-decoration:none;background:var(--vif);color:#1c1300;font-weight:600;border:1px solid var(--vif);border-radius:6px;padding:11px 12px}#don a:hover{border-color:var(--doux)}
+@media(max-width:760px){body{flex-direction:column-reverse}aside{width:100%;height:50vh}}
+</style></head><body>
+<aside>
+<h1>GPX2Rally</h1>
+<section id="maj-jeu" hidden><p class="alerte" id="maj-texte"></p><button class="vif" id="maj-bouton">Remettre les routes à jour</button></section>
+<div class="modes"><button id="m-dessin" aria-pressed="true">Dessiner</button><button id="m-import" aria-pressed="false">Importer</button><button id="m-ouvrir" aria-pressed="false">Mes routes</button><button id="m-config" aria-pressed="false">Configuration</button></div>
+<section id="dessin"><p>Cliquez sur la carte le long de la route voulue. Le tracé suit les routes entre vos points.</p>
+<div class="ligne"><button id="annuler" disabled>Annuler le point</button><button id="effacer" disabled>Tout effacer</button></div></section>
+<section id="import" hidden><div id="depot"><p>Déposez votre fichier GPX ici</p><br><button id="choisir">Choisir un fichier</button>
+<input type="file" id="fichier" accept=".gpx" hidden></div></section>
+<section id="config" hidden>
+<p id="k-accueil" class="alerte" hidden>Premier lancement sur ce PC, ou dossiers changés : vérifiez ci-dessous que tout est en ordre.</p>
+<h2>Sur ce PC</h2>
+<label>Dossier du jeu<input id="k-jeu" spellcheck="false"></label><p id="k-jeu-aide"></p>
+<label>Dossier de travail<input id="k-travail" spellcheck="false"></label><p>Il doit être sur le même disque que le jeu. Laissez vide : l’application choisit.</p>
+<button id="k-garder">Enregistrer ces dossiers</button>
+<button class="vif" id="d-verifier">Vérifier que tout fonctionne</button><ul id="d-points" class="points"></ul><p id="d-etat" role="status"></p>
+<h2>En cas de problème</h2>
+<button id="d-refaire">Tout refaire et réinstaller</button><button id="d-retirer">Retirer toutes les routes du jeu</button><button id="d-rapport">Créer un rapport de problème</button>
+<h2>Autre PC</h2><p>Crée un fichier zip du logiciel, sans vos routes ni vos réglages. Sur l’autre PC, décompressez-le dans un dossier court (par exemple D:\GPX2Rally), puis ouvrez « GPX2Rally ».</p>
+<button id="k-copie">Créer une copie pour un autre PC</button><p id="k-etat" role="status"></p></section>
+<section id="ouvrir" hidden><div class="liste" id="routes"></div></section>
+<div id="etat" role="status"></div>
+<section id="reglages" hidden>
+<div><div id="longueur"></div><p id="details"></p></div><div id="alertes"></div>
+<label>Départ <b id="v-depart"></b><input type="range" id="depart" step="5"></label>
+<label>Arrivée <b id="v-arrivee"></b><input type="range" id="arrivee" step="5"></label>
+<button id="inverser">Inverser le sens</button>
+<label>Revêtement<select id="revetement"><option value="auto">Celui d'OpenStreetMap</option><option value="TarmacSmooth">Asphalte partout</option><option value="GravelHard">Gravier partout</option><option value="GravelFine">Gravier fin partout</option></select></label>
+<label>Bosses de la route<select id="bosses"><option value="reelles">Réelles (relevé laser)</option><option value="accentuees">Accentuées (jusqu'à deux fois plus hautes)</option><option value="aucune">Aucune (route lisse)</option></select></label>
+<label>Marquage au sol<select id="marquage"><option value="auto">Automatique (selon la route)</option><option value="aucun">Aucun</option><option value="axe">Ligne centrale</option><option value="complet">Ligne centrale et rives</option></select></label>
+<label>Glissières<select id="glissieres"><option value="auto">Les vraies (relevé laser de l’IGN)</option><option value="ponts">Sur les ponts seulement</option><option value="aucune">Aucune</option></select></label>
+<label>Murs<select id="murs"><option value="auto">Les vrais (relevé laser de l’IGN)</option><option value="aucun">Aucun</option></select></label>
+<label>Spectateurs<select id="public"><option value="normal">Quelques groupes</option><option value="nombreux">Nombreux</option><option value="aucun">Aucun</option></select></label>
+<label>Parc d’assistance près du départ<select id="parc"><option value="auto">Oui, s’il y a la place</option><option value="aucun">Non</option></select></label>
+<label>Nom de la spéciale<input id="nom" maxlength="60" placeholder="Col de…"></label>
+<label>Lieu (menu du jeu)<input id="lieu" maxlength="40" value="Mes routes"></label>
+<button class="vif" id="installer">Installer dans le jeu</button><button id="enregistrer">Enregistrer seulement</button><button id="telecharger">Télécharger le GPX</button><button id="retirer" hidden>Retirer cette route du jeu</button>
+</section>
+<section id="notes" hidden><h2>Notes de copilote</h2><p id="aide"></p><button id="ajouter">Ajouter une annonce</button>
+<div id="edition" hidden><section><b id="e-titre"></b>
+<div class="ligne"><label>Virage<select id="e-note"></select></label><label id="l-sens">Sens<select id="e-sens"><option value="left">gauche</option><option value="right">droite</option></select></label></div>
+<div class="cases" id="e-mods"></div><details><summary>Autres mots</summary><div class="cases" id="e-mots" style="margin-top:8px"></div></details>
+<div class="ligne"><button id="e-ok">Valider</button><button id="e-suppr">Supprimer</button></div><div class="ligne"><button id="e-auto">Revenir à l’automatique</button><button id="e-fermer">Fermer</button></div></section></div>
+<div class="liste notes" id="liste-notes"></div></section>
+<section id="bords" hidden><h2>Glissières et murs</h2><p id="b-aide"></p><div class="liste" id="b-liste"></div>
+<div class="ligne"><label>De (m du départ)<input type="number" id="b-de" step="5"></label><label>À (m)<input type="number" id="b-a" step="5"></label></div>
+<div class="ligne"><label>Côté<select id="b-cote"><option value="gauche">gauche</option><option value="droite">droite</option><option value="deux">les deux</option></select></label><label>Mettre<select id="b-genre"><option value="rien">rien (retirer)</option><option value="glissiere">une glissière</option><option value="mur">un mur</option></select></label></div>
+<button id="b-ajouter">Ajouter cette correction</button></section>
+<section id="chantier" hidden><h2 id="c-titre"></h2><ol id="c-etapes"></ol><p id="c-messages"></p><div id="fin" role="status"></div><details><summary>Journal détaillé</summary><pre id="journal"></pre></details></section>
+<div id="don" hidden><a target="_blank" rel="noopener noreferrer">♥ Soutenir le projet</a></div>
+</aside><div id="carte"></div>
+<script src="leaflet.js"></script><script>
+const $=i=>document.getElementById(i),carte=L.map('carte',{doubleClickZoom:false}).setView([46.6,2.6],6);
+const DON='https://ko-fi.com/cycy24/tip';   // adresse de la page de dons (https://…) ; vide : pas de bouton
+if(DON.startsWith('https://')){$('don').hidden=false;$('don').firstChild.href=DON}
+const osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(carte);
+const photo=L.tileLayer('https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=ORTHOIMAGERY.ORTHOPHOTOS&STYLE=normal&FORMAT=image/jpeg&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}',{maxZoom:19,attribution:'© IGN'});
+L.control.layers({'Carte':osm,'Photo aérienne (France)':photo},null,{collapsed:false}).addTo(carte);L.control.scale({imperial:false}).addTo(carte);
+var choisie=null,ajout=false;let mode='dessin',clics=[],r=null,numero=0;const calque=L.layerGroup().addTo(carte),points=L.layerGroup().addTo(carte),puces=L.layerGroup().addTo(carte);
+const REGLAGES=['marquage','glissieres','murs','public','parc','bosses'];
+const icone=(t=20)=>L.divIcon({className:'repere',iconSize:[t,t],html:''});
+const COULEURS={TarmacSmooth:'#1769e0',GravelHard:'#c25e00',GravelFine:'#c25e00'};
+function etat(t,e){$('etat').textContent=t;$('etat').className=e?'erreur':''}
+async function api(chemin,d){let x;try{x=await fetch('/api/'+chemin,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)})}catch{throw Error("L'application est fermée. Relancez « GPX2Rally ».")}
+ const j=await x.json();if(!x.ok)throw Object.assign(Error(j.erreur),{code:x.status,quoi:j.quoi});return j}
+const km=m=>(m/1000).toLocaleString('fr',{minimumFractionDigits:2,maximumFractionDigits:2})+' km';
+function indice(d){let a=0,b=r.distances.length-1;while(b-a>1){const m=a+b>>1;r.distances[m]<=d?a=m:b=m}return d-r.distances[a]<r.distances[b]-d?a:b}
+let mDepart,mArrivee;
+function repere(champ,couleur,titre){const m=L.marker([0,0],{draggable:true,icon:icone(),title:titre,zIndexOffset:900}).addTo(calque);m.getElement().style.background=couleur;
+ m.on('drag',()=>{const p=carte.latLngToLayerPoint(m.getLatLng());let k=0,min=1e18;r.route.forEach((q,i)=>{const d=p.distanceTo(carte.latLngToLayerPoint(q));if(d<min){min=d;k=i}});$(champ).value=r.distances[k];maj(champ)});return m}
+let trace,avantL,apresL;
+function maj(source){let a=+$('depart').value,b=+$('arrivee').value;if(b-a<200){if(source=='arrivee'){a=Math.max(+$('depart').min,b-200);b=Math.max(b,a+200)}else{b=Math.min(+$('arrivee').max,a+200);a=Math.min(a,b-200)}$('depart').value=a;$('arrivee').value=b}
+ $('v-depart').textContent=km(a);$('v-arrivee').textContent=km(b);$('longueur').textContent=km(b-a);
+ const i=indice(a),j=indice(b);mDepart.setLatLng(r.route[i]);mArrivee.setLatLng(r.route[j]);avantL.setLatLngs(r.route.slice(0,i+1));apresL.setLatLngs(r.route.slice(j))}
+function dessinerRoute(garde){calque.clearLayers();if(!r)return;
+ L.polyline(r.route,{color:'#fff',weight:10,opacity:.9}).addTo(calque);const choix=$('revetement').value;
+ for(const s of r.segments)L.polyline(r.route.slice(indice(s.de),indice(s.a)+1),{color:COULEURS[choix=='auto'?s.revetement:choix],weight:5}).addTo(calque);
+ if(r.gps.length)L.polyline(r.gps,{color:'#d6006c',weight:2,dashArray:'4 5'}).bindTooltip('Trace GPS').addTo(calque);
+ const gris={color:'#8a939c',weight:6,opacity:.9};avantL=L.polyline([],gris).addTo(calque);apresL=L.polyline([],gris).addTo(calque);
+ mDepart=repere('depart','#16a34a','Départ');mArrivee=repere('arrivee','#dc2626','Arrivée');
+ for(const c of ['depart','arrivee']){const v=$(c).value;$(c).min=r.limites.depart;$(c).max=r.limites.arrivee;$(c).value=garde?v:r.limites[c]}maj('depart')}
+function montrer(x,cadrer){r=x;montrerRetrait();finAjout();choisie=null;$('reglages').hidden=!r;if(r){const t=r.stats,l=[r.noms.slice(0,5).join(', ')];
+ if(t.points_gps)l.push(t.points_gps+' points GPS, '+t.retires+' retirés, écart médian '+String(t.ecart_median).replace('.',',')+' m');$('details').textContent=l.filter(Boolean).join(' · ');
+ $('alertes').replaceChildren(...r.alertes.map(a=>Object.assign(document.createElement('p'),{className:'alerte',textContent:a})))}dessinerRoute();peindreNotes();if(r&&cadrer)carte.fitBounds(L.polyline(r.route).getBounds(),{padding:[40,40]})}
+function peindreClics(){points.clearLayers();clics.forEach((c,i)=>{const m=L.marker(c,{draggable:true,icon:icone(15),title:'Point '+(i+1)}).addTo(points);m.getElement().style.background='#7c3aed';
+ m.on('dragend',()=>{const p=m.getLatLng();clics[i]=[p.lat,p.lng];suivre()})});$('annuler').disabled=$('effacer').disabled=!clics.length}
+async function suivre(){peindreClics();const n=++numero;if(clics.length<2){montrer(null);return etat(clics.length?'Cliquez un deuxième point plus loin.':'')}
+ etat('Recherche des routes…');try{const x=await api('dessiner',{points:clics});if(n==numero){montrer(x);etat('')}}catch(e){if(n==numero){montrer(null);etat(e.message,1)}}}
+carte.on('click',e=>{if(ajout)return poserAnnonce(e.latlng);if(mode=='dessin'){if(carte.getZoom()<11)return etat('Zoomez davantage pour placer un point précis.',1);clics.push([e.latlng.lat,e.latlng.lng]);suivre()}});
+$('annuler').onclick=()=>{clics.pop();suivre()};$('effacer').onclick=()=>{clics=[];suivre()};
+function choisirMode(m){mode=m;numero++;for(const c of REGLAGES)$(c).selectedIndex=0;$('ouvrir').hidden=m!='ouvrir';$('m-ouvrir').setAttribute('aria-pressed',m=='ouvrir');$('config').hidden=m!='config';$('m-config').setAttribute('aria-pressed',m=='config');if(m=='config')voirConfig();if(m=='ouvrir')listerRoutes();$('dessin').hidden=m!='dessin';$('import').hidden=m!='import';$('m-dessin').setAttribute('aria-pressed',m=='dessin');$('m-import').setAttribute('aria-pressed',m=='import');carte.getContainer().style.cursor=m=='dessin'?'crosshair':'';points.clearLayers();montrer(null);etat('');if(m=='dessin'&&clics.length)suivre()}
+$('m-dessin').onclick=()=>choisirMode('dessin');$('m-import').onclick=()=>choisirMode('import');$('m-ouvrir').onclick=()=>choisirMode('ouvrir');$('m-config').onclick=()=>choisirMode('config');
+async function charger(f){if(!f)return;if(mode!='import')choisirMode('import');const n=++numero;montrer(null);etat('Recherche de la route…');try{const x=await api('importer',{gpx:await f.text()});if(n!=numero)return;montrer(x,1);$('nom').value=f.name.replace(/\.gpx$/i,'');etat('Vérifiez le tracé, puis réglez le départ et l’arrivée.')}catch(e){if(n==numero)etat(e.message,1)}}
+$('choisir').onclick=()=>$('fichier').click();$('fichier').onchange=e=>{charger(e.target.files[0]);e.target.value=''};
+addEventListener('dragover',e=>{e.preventDefault();$('depot').classList.add('survol')});addEventListener('dragleave',()=>$('depot').classList.remove('survol'));
+addEventListener('drop',e=>{e.preventDefault();$('depot').classList.remove('survol');charger(e.dataTransfer.files[0])});
+$('depart').oninput=()=>maj('depart');$('arrivee').oninput=()=>maj('arrivee');$('revetement').onchange=()=>dessinerRoute(1);
+$('inverser').onclick=()=>{const nc=(r.corrections?.length||0)+(r.bords?.length||0);if(nc&&!confirm('Dans l’autre sens, vos corrections ne correspondent plus et ne seront pas reprises. Inverser quand même ?'))return;if(nc)r.perdre=true;r.corrections=[];r.bords=[];r.bords_poses=[];r.copilote=null;choisie=null;const L_=r.distances.at(-1),a=+$('depart').value,b=+$('arrivee').value;r.route.reverse();r.distances=r.distances.map(d=>+(L_-d).toFixed(2)).reverse();r.segments=r.segments.map(s=>({...s,de:L_-s.a,a:L_-s.de})).reverse();
+ dessinerRoute();const borne=(v)=>Math.min(Math.max(v,r.limites.depart),r.limites.arrivee);$('depart').value=borne(L_-b);$('arrivee').value=borne(L_-a);maj('depart');peindreNotes()};
+async function enregistrer(){const nom=$('nom').value.trim();if(!nom){$('nom').focus();etat('Donnez un nom à la spéciale.',1);return null}
+ const d={nom,lieu:$('lieu').value,depart:+$('depart').value,arrivee:+$('arrivee').value,revetement:$('revetement').value,...Object.fromEntries(REGLAGES.map(c=>[c,$(c).value])),route:r.route,distances:r.distances,segments:r.segments,limites:r.limites,origine:r.dossier,remplacer:!!r.dossier&&nom==r.nom,perdre_corrections:!!r.perdre&&nom==r.nom};
+ for(;;)try{const x=await api('enregistrer',d);if(x.dossier!=r.dossier||!r.copilote){const g=await api('ouvrir',{dossier:x.dossier});Object.assign(r,{copilote:g.copilote,corrections:g.corrections,mots:g.mots,bords:g.bords,bords_poses:g.bords_poses})}
+  r.dossier=x.dossier;r.nom=nom;r.perdre=false;peindreNotes();etat('Enregistré dans '+x.chemin+'. Les changements seront dans le jeu à la prochaine installation.');return x.dossier}
+ catch(e){if(e.code==409&&confirm(e.message+(e.quoi=='existe'?'. La remplacer ?':'. Continuer ?'))){d[e.quoi=='existe'?'remplacer':'perdre_corrections']=true;continue}etat(e.message,1);return null}}
+$('enregistrer').onclick=enregistrer;
+$('installer').onclick=async()=>{const d=await enregistrer();if(!d)return;try{suivreChantier(await api('installer',{dossier:d}));$('chantier').scrollIntoView();etat('')}catch(e){etat(e.message,1)}};
+// --- installation
+let minuterie;
+function suivreChantier(c){clearTimeout(minuterie);$('chantier').hidden=!c.nom;if(!c.nom)return;for(const b of ['installer','retirer','maj-bouton','d-refaire','d-retirer'])$(b).disabled=c.en_cours;if(!c.en_cours)voirEtat();
+ $('c-titre').textContent=c.titre+(c.en_cours?'… '+c.secondes+' s':'');
+ $('c-etapes').replaceChildren(...[...c.prevues].map(e=>Object.assign(document.createElement('li'),{textContent:e,className:c.faites.includes(e)?'faite':c.en_cours&&e==c.etape?'cours':''})));
+ $('c-messages').textContent=c.en_cours?(c.messages.at(-1)||'')+' Ne fermez pas la fenêtre noire de l’application.':'';
+ $('fin').className=c.reussi?'bon':'mal';$('fin').textContent=c.en_cours?'':c.reussi?c.fin+(c.avertissements.length?' Attention : '+c.avertissements.join(' '):''):'Échec : '+c.erreur+'.';
+ $('journal').textContent=c.journal.join('\n');
+ if(c.en_cours)minuterie=setTimeout(async()=>{try{suivreChantier(await(await fetch('/api/construction')).json());if($('fin').className=='bon'&&$('fin').textContent&&r?.dossier){const g=await api('ouvrir',{dossier:r.dossier});if(r?.dossier==g.dossier){r.copilote=g.copilote;r.bords_poses=g.bords_poses;peindreNotes()}}}catch{$('fin').className='mal';$('fin').textContent="L'application ne répond plus. Relancez « GPX2Rally »."}},1000)}
+fetch('/api/construction').then(x=>x.json()).then(suivreChantier).catch(()=>{});
+// --- état du jeu et dépannage
+let dansLeJeu=[];
+async function voirEtat(){try{const e=await(await fetch('/api/etat')).json(),n=e.a_refaire.length;dansLeJeu=e.installees;montrerRetrait();$('maj-jeu').hidden=!!e.jeu&&!n;$('maj-bouton').hidden=!e.jeu;
+ $('maj-texte').textContent=e.jeu?'Le jeu a été mis à jour. '+(n>1?'Vos '+n+' routes installées doivent être refaites':'Votre route installée doit être refaite')+' avant de rouler.':'Assetto Corsa Rally est introuvable. Indiquez son dossier dans « Configuration ».';if(!$('ouvrir').hidden)listerRoutes()}catch{}}
+function montrerRetrait(){$('retirer').hidden=!(r?.dossier&&dansLeJeu.includes(r.dossier))}
+async function lancer(quoi,d={}){try{suivreChantier(await api(quoi,d));$('chantier').scrollIntoView();etat('')}catch(e){etat(e.message,1)}}
+$('maj-bouton').onclick=()=>lancer('tout_refaire');$('d-refaire').onclick=()=>lancer('tout_refaire');
+$('retirer').onclick=()=>lancer('retirer',{dossier:r.dossier});
+$('d-retirer').onclick=()=>{if(confirm('Retirer toutes vos routes du jeu ? Elles restent enregistrées dans cette application.'))lancer('desinstaller')};
+$('d-verifier').onclick=async()=>{$('d-etat').textContent='Vérification…';try{const x=await api('verifier',{});$('d-points').replaceChildren(...x.points.map(p=>{const l=document.createElement('li'),b=document.createElement('b');l.className=p.bon?'bon':'mal';b.textContent=(p.bon?'✓ ':'✗ ')+p.nom+' : ';l.append(b,p.detail);return l}));$('k-accueil').hidden=x.points.every(p=>p.bon);voirEtat();$('d-etat').textContent=x.points.every(p=>p.bon)?'Tout est en ordre.':'Corrigez les points en rouge, puis recommencez.'}catch(e){$('d-etat').textContent=e.message}};
+$('d-rapport').onclick=async()=>{$('d-etat').textContent='Création du rapport…';try{$('d-etat').textContent='Rapport créé : '+(await api('rapport',{})).chemin+'. Il ne contient pas vos trajets.'}catch(e){$('d-etat').textContent=e.message}};
+voirEtat();
+// --- routes enregistrées
+async function listerRoutes(){try{const {routes}=await(await fetch('/api/routes')).json();$('routes').replaceChildren(...routes.map(x=>{const b=document.createElement('button'),n=document.createElement('span');n.textContent=x.nom;
+  b.append(n,Object.assign(document.createElement('small'),{textContent:km(x.longueur)+(x.a_refaire?' · à remettre à jour':x.dans_le_jeu?' · dans le jeu':'')+(x.corrections?' · '+x.corrections+' correction'+(x.corrections>1?'s':''):'')}));b.onclick=()=>ouvrirRoute(x.dossier);b.dataset.dossier=x.dossier;return b}));
+  if(!routes.length)$('routes').textContent='Aucune route enregistrée pour le moment.'}catch{etat("L'application est fermée. Relancez « GPX2Rally ».",1)}}
+async function ouvrirRoute(d){const n=++numero;try{const x=await api('ouvrir',{dossier:d});if(n!=numero)return;$('revetement').value='auto';montrer(x,1);for(const c of REGLAGES)$(c).value=x[c];$('nom').value=x.nom;$('lieu').value=x.lieu;$('depart').value=x.depart;$('arrivee').value=x.arrivee;maj('depart');etat('');
+ document.querySelectorAll('#routes button').forEach(b=>b.setAttribute('aria-current',b.dataset.dossier==d))}catch(e){if(n==numero)etat(e.message,1)}}
+// --- notes de copilote : annonces automatiques (copilote.json) + corrections (projet.json)
+
+const milieu=a=>(a.debut+a.fin)/2,ecartA=(a,d)=>Math.max(a.debut-d,d-a.fin,0);
+function annonces(){const l=(r?.copilote?.annonces||[]).filter(a=>a.kind=='corner'||a.kind=='note').map(a=>({auto:a,d:milieu(a),debut:a.debut,fin:a.fin,v:a}));
+ for(const c of r?.corrections||[]){if(c.action=='ajouter'){l.push({c,d:c.distance,debut:c.distance-10,v:c});continue}
+  let m=null;for(const a of l)if(a.auto&&(!m||(ecartA(a.auto,c.distance)-ecartA(m.auto,c.distance)||Math.abs(a.d-c.distance)-Math.abs(m.d-c.distance))<0))m=a;
+  if(m&&ecartA(m.auto,c.distance)<=25){m.c=c;m.v=c.action=='supprimer'?m.auto:c}else l.push({c,d:c.distance,debut:c.distance,v:c,perdue:true})}
+ return l.sort((a,b)=>a.debut-b.debut)}
+function dire(v){const M=r.mots;return[v.severity?M.severites[v.severity]+' '+(v.direction=='left'?'gauche':'droite'):'',...(v.modifiers||[]).map(m=>M.modificateurs[m]||m),...(v.extras||[]).map(m=>M.extras[m]||m)].filter(Boolean).join(' ')||'annonce'}
+const COURT={hairpin:'Ép.',open_hairpin:'Ép.',acute_hairpin:'Ép.',flat:'Fond',square:'Éq.',kinks_starting:'~'};
+const court=v=>v.severity?(COURT[v.severity]||v.severity)+(v.direction=='left'?' G':' D')+((v.modifiers||[]).includes('dont_cut')?' ✕':''):dire(v);
+const point=d=>r.route[indice(d)],origine=()=>r.copilote?.depart??+$('depart').value;
+function peindreNotes(){puces.clearLayers();peindreBords();const on=!!(r&&r.dossier&&r.mots);$('notes').hidden=!on;if(!on)return;$('edition').hidden=!choisie;const l=annonces(),n=r.corrections.length;
+ $('ajouter').hidden=!r.copilote;$('aide').textContent=r.copilote?(n?n+' correction'+(n>1?'s':'')+' enregistrée'+(n>1?'s':'')+'. ':'Cliquez une annonce pour la corriger. ')+'Les corrections seront dans le jeu à la prochaine installation.':'Les notes seront calculées à la première installation. Vous pourrez ensuite les corriger ici.';
+ $('liste-notes').replaceChildren(...l.map(a=>{const suppr=a.c?.action=='supprimer',classe=suppr?'suppr':a.c?'main':'',moi=choisie&&Math.abs(choisie.d-a.d)<.2,b=document.createElement('button');b.className=classe;b.setAttribute('aria-current',!!moi);
+  b.append(Object.assign(document.createElement('small'),{textContent:Math.round(a.debut-origine())+' m'}),Object.assign(document.createElement('span'),{textContent:dire(a.v)+(a.perdue?' (plus de virage ici)':'')}));b.onclick=()=>choisir(a,1);
+  const m=L.marker(point(a.d),{icon:L.divIcon({className:'puce '+classe+(moi?' choisi':''),html:'<b></b>'}),zIndexOffset:moi?800:500,title:dire(a.v)}).addTo(puces);m.getElement().firstChild.textContent=court(a.v);m.on('click',()=>choisir(a));return b}));
+ $('liste-notes').querySelector('[aria-current=true]')?.scrollIntoView({block:'nearest'})}
+// --- glissières et murs : posés (bords.json) + corrections (projet.json)
+const COUL_BORD={glissiere:'#0ea5b7',mur:'#8b5e34',rien:'#dc2626'},NOM_BORD={glissiere:'glissière',mur:'mur',rien:'rien'},depuis=d=>Math.round(d-origine());
+function ligneBord(x,cote){const a=indice(x.de),b=indice(x.a),f=cote=='gauche'?-1:1,sortie=[];for(let i=a;i<=b;i++){const p=r.route[Math.max(i-1,0)],q=r.route[Math.min(i+1,r.route.length-1)],k=Math.cos(p[0]*Math.PI/180),e=(q[1]-p[1])*k,n=q[0]-p[0],l=Math.hypot(e,n)||1;sortie.push([r.route[i][0]-f*e/l*5/111320,r.route[i][1]+f*n/l*5/111320/k])}return sortie}
+function peindreBords(){const on=!!r?.dossier;$('bords').hidden=!on;if(!on)return;const poses=r.bords_poses||[],faits=r.bords||[];
+ $('b-aide').textContent=poses.length?'Sur la carte : glissières en bleu, murs en brun. Cliquez un trait pour préparer sa correction. Zoomez pour bien les voir.':'Les glissières et les murs posés apparaîtront sur la carte après l’installation.';
+ const tracer=(x,plus)=>{for(const c of x.cote=='deux'?['gauche','droite']:[x.cote]){const l=L.polyline(ligneBord(x,c),{color:COUL_BORD[x.genre],weight:6,...plus}).bindTooltip(NOM_BORD[x.genre]+' à '+c+', '+depuis(x.de)+' à '+depuis(x.a)+' m').addTo(puces);l.on('click',e=>{L.DomEvent.stop(e);$('b-de').value=depuis(x.de);$('b-a').value=depuis(x.a);$('b-cote').value=c;$('b-genre').value='rien';$('bords').scrollIntoView({block:'end'})})}};
+ poses.forEach(x=>tracer(x));faits.forEach(x=>tracer(x,{dashArray:'2 9'}));
+ $('b-liste').replaceChildren(...faits.map((x,i)=>{const b=document.createElement('button');b.textContent=depuis(x.de)+' à '+depuis(x.a)+' m, '+(x.cote=='deux'?'des deux côtés':'à '+x.cote)+' : '+NOM_BORD[x.genre]+' ✕';b.title='Enlever cette correction';b.onclick=()=>garderBords(faits.filter((_,j)=>j!=i));return b}))}
+async function garderBords(l){try{r.bords=(await api('bords',{dossier:r.dossier,bords:l})).bords;peindreNotes();etat('Enregistré. Ce sera dans le jeu à la prochaine installation.')}catch(e){etat(e.message,1)}}
+$('b-ajouter').onclick=()=>{const a=$('b-de').value,b=$('b-a').value;if(a===''||b==='')return etat('Indiquez où commence et où finit la correction.',1);const o=origine();garderBords([...(r.bords||[]),{de:Math.min(+a,+b)+o,a:Math.max(+a,+b)+o,cote:$('b-cote').value,genre:$('b-genre').value}])};
+function cases(id,liste,coches){$(id).replaceChildren(...Object.entries(liste).map(([v,nom])=>{const l=document.createElement('label'),i=Object.assign(document.createElement('input'),{type:'checkbox',value:v,checked:coches.includes(v)});l.append(i,nom);return l}))}
+function choisir(a,centrer){finAjout();choisie=a;const v=a.v,M=r.mots;$('e-titre').textContent=a.neuve?'Nouvelle annonce':'À '+Math.round(a.debut-origine())+' m du départ';
+ $('e-note').replaceChildren(new Option('aucun, mots seuls',''),...Object.keys(M.severites).sort((x,y)=>/^\d/.test(y)-/^\d/.test(x)).map(k=>new Option(M.severites[k].replace(/, d'abord à$/,''),k)));$('e-note').value=v.severity||'';$('e-sens').value=v.direction||'left';
+ cases('e-mods',M.modificateurs,v.modifiers||[]);cases('e-mots',M.extras,v.extras||[]);$('e-mots').parentElement.open=!!v.extras?.length||!v.severity;$('e-note').onchange();
+ $('e-auto').hidden=!a.c||a.c.action=='ajouter'||a.perdue;$('e-suppr').hidden=!!a.neuve||a.c?.action=='supprimer';$('e-suppr').textContent=a.c&&(a.c.action=='ajouter'||a.perdue)?'Retirer':'Supprimer';peindreNotes();
+ if(centrer)carte.setView(point(a.d),Math.max(carte.getZoom(),16));$('edition').scrollIntoView({block:'nearest'})}
+$('e-note').onchange=()=>{$('l-sens').hidden=$('e-mods').hidden=!$('e-note').value};
+async function garder(liste){try{const x=await api('corriger',{dossier:r.dossier,corrections:liste});r.corrections=x.corrections;choisie=null;peindreNotes();etat('Correction enregistrée. Elle sera dans le jeu à la prochaine installation.')}catch(e){etat(e.message,1)}}
+const autres=()=>r.corrections.filter(c=>c!==choisie.c),coches=id=>[...$(id).querySelectorAll(':checked')].map(i=>i.value);
+$('e-ok').onclick=()=>garder([...autres(),{distance:choisie.c?choisie.c.distance:choisie.d,action:choisie.auto?'modifier':'ajouter',severity:$('e-note').value||null,direction:$('e-sens').value,modifiers:coches('e-mods'),extras:coches('e-mots')}]);
+$('e-suppr').onclick=()=>garder(choisie.auto?[...autres(),{distance:choisie.d,action:'supprimer'}]:autres());
+$('e-auto').onclick=()=>garder(autres());$('e-fermer').onclick=()=>{choisie=null;peindreNotes()};
+function finAjout(){ajout=false;$('ajouter').textContent='Ajouter une annonce';carte.getContainer().style.cursor=mode=='dessin'?'crosshair':''}
+$('ajouter').onclick=()=>{if(ajout)return finAjout();ajout=true;$('ajouter').textContent='Cliquez sur la route… (annuler)';carte.getContainer().style.cursor='crosshair'};
+function poserAnnonce(ll){const p=carte.latLngToLayerPoint(ll);let k=0,min=1e18;r.route.forEach((q,i)=>{const d=p.distanceTo(carte.latLngToLayerPoint(q));if(d<min){min=d;k=i}});if(min>40)return etat('Cliquez plus près de la route.',1);
+ const d=r.distances[k];if(d<+$('depart').value||d>+$('arrivee').value)return etat('Cliquez entre le départ et l’arrivée.',1);etat('');choisir({neuve:true,d,debut:d-10,v:{severity:'4',direction:'left'}})}
+$('telecharger').onclick=()=>{const nom=$('nom').value.trim()||'trajet',x=document.implementation.createDocument('http://www.topografix.com/GPX/1/1','gpx'),N=(p,n)=>p.appendChild(x.createElementNS('http://www.topografix.com/GPX/1/1',n)),g=x.documentElement;
+ g.setAttribute('version','1.1');g.setAttribute('creator','GPX2Rally');const t=N(g,'trk');N(t,'name').textContent=nom;const s=N(t,'trkseg');for(const [a,b] of r.route){const p=N(s,'trkpt');p.setAttribute('lat',a);p.setAttribute('lon',b)}
+ const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(x)],{type:'application/gpx+xml'}));l.download=nom.replace(/[\\/:*?"<>|]/g,'_')+'.gpx';l.click();setTimeout(()=>URL.revokeObjectURL(l.href),1000)};
+// --- configuration de ce PC
+function montrerConfig(c){$('k-jeu').value=c.jeu_choisi;$('k-jeu').placeholder=c.jeu||'introuvable : collez son adresse ici';$('k-travail').value=c.travail_choisi;$('k-travail').placeholder=c.travail;$('k-accueil').hidden=!c.a_verifier;
+ $('k-jeu-aide').textContent=c.jeu?(c.jeu_choisi?'Choisi à la main. Videz la case pour revenir à la recherche par Steam.':'Trouvé tout seul. Ne remplissez la case que si ce n’est pas le bon.'):'Dans Steam : clic droit sur le jeu, Gérer, Parcourir les fichiers locaux, puis copiez l’adresse du dossier.'}
+async function voirConfig(){try{montrerConfig(await(await fetch('/api/config')).json())}catch{}}
+$('k-garder').onclick=async()=>{try{montrerConfig(await api('configurer',{jeu:$('k-jeu').value,travail:$('k-travail').value}));$('d-points').replaceChildren();$('d-etat').textContent='Dossiers enregistrés. Vérifiez maintenant que tout fonctionne.';voirEtat()}catch(e){$('d-etat').textContent=e.message}};
+$('k-copie').onclick=async()=>{$('k-copie').disabled=true;$('k-etat').textContent='Création de la copie, une minute environ…';try{$('k-etat').textContent='Copie créée : '+(await api('copier',{})).chemin}catch(e){$('k-etat').textContent=e.message}$('k-copie').disabled=false};
+choisirMode('dessin');
+fetch('/api/config').then(x=>x.json()).then(c=>{if(c.a_verifier&&mode=='dessin'&&!clics.length){choisirMode('config');$('d-verifier').click()}}).catch(()=>{});
+</script></body></html>

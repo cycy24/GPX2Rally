@@ -1,0 +1,43 @@
+# Trajets personnels (traces GPS) et réglages de ce PC : jamais publiés
+/routes/
+/settings.json
+*.gpx
+
+# Outils (Python, PowerShell, .NET, Rust…) et dossier de travail : voir « Développer » dans README.md
+/tools/
+/work/
+/GPX2Rally-work/
+
+# Fichiers du jeu, dérivés du jeu ou propriétaires : jamais publiés
+*.pak
+*.ucas
+*.utoc
+*.uasset
+*.uexp
+*.ubulk
+*.umap
+*.usmap
+oo2core*
+oodle-data*
+
+# Copies et archives (la copie pour un autre PC se joint à une « release »)
+*.zip
+*.tmp
+
+# Restes d'exécution et de compilation (ils contiennent le nom du compte Windows)
+__pycache__/
+*.pyc
+# Code source des programmes compilés, à reprendre du projet d'origine pour recompiler : voir README.md
+/export/tools/
+*.pdb
+*.log
+
+# Éditeurs, assistants et système
+.vscode/
+.idea/
+.vs/
+.claude/
+.env
+Thumbs.db
+desktop.ini
+.DS_Store
